@@ -1,0 +1,17 @@
+{
+  "name": "ShopPulse — Offline-First AI POS",
+  "short_name": "ShopPulse",
+  "description": "Offline-first POS with Google Drive auto-backup, daily/weekly digital marketing tips, and BYOK AI marketing studio.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

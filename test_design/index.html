@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4F46E5" />
+  <title>ShopPulse — Offline-First AI POS</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      <div>
+        <h1>ShopPulse</h1>
+        <p>Offline-First AI POS</p>
+      </div>
+    </div>
+
+    <button class="nav-btn active" data-nav="pos" onclick="switchView('pos')">POS Checkout</button>
+    <button class="nav-btn" data-nav="inventory" onclick="switchView('inventory')">Inventory &amp; Stock</button>
+    <button class="nav-btn" data-nav="ai" onclick="switchView('ai')">
+      <span>AI Marketing Studio</span><span class="badge-ai">AI</span>
+    </button>
+    <button class="nav-btn" data-nav="news" onclick="switchView('news')">Marketing Tips</button>
+    <button class="nav-btn" data-nav="settings" onclick="switchView('settings')">Backup &amp; API Keys</button>
+
+    <div class="status-card">
+      <div class="status-row">
+        <span id="netDot" class="dot"></span>
+        <span id="netLabel">Online · Ready</span>
+      </div>
+      <div style="color:#94A3B8; line-height:1.5;">
+        DB: IndexedDB (Offline Ready)<br/>
+        Last Backup: <span id="lastBackupText">Checking...</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <input class="search" type="text" placeholder="Search product name or SKU..." oninput="onSearch(this.value)" />
+      <div class="pills">
+        <span id="topSyncPill" class="pill online">● Online · Local DB</span>
+        <span class="pill info" onclick="switchView('news')">Daily Tips</span>
+      </div>
+    </header>
+
+    <!-- 1. POS CHECKOUT -->
+    <section id="view-pos" class="view view-pos active">
+      <div class="catalog">
+        <div id="catTabs" class="cats"></div>
+        <div id="productGrid" class="grid"></div>
+        <div class="tip-banner">
+          <div>
+            <strong style="font-size:13px; color:#1E1B4B;">DAILY DIGITAL MARKETING TIP</strong>
+            <p style="font-size:12px; color:#4338CA; margin-top:4px;">Analyze your local sales in AI Studio to generate weekly Facebook &amp; TikTok content plans.</p>
+          </div>
+          <button class="btn" onclick="switchView('ai')">Open AI Studio</button>
+        </div>
+      </div>
+
+      <div class="cart">
+        <h2 style="font-size:18px;">Current Order</h2>
+        <p style="font-size:12px; color:var(--muted); margin-top:4px;">Saved locally in IndexedDB</p>
+        <div id="cartItems" class="cart-items"></div>
+        <div style="border-top:1px solid var(--border); padding-top:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:6px;">
+            <span>Subtotal</span><span id="subtotal">0 MMK</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:800; margin-bottom:12px;">
+            <span>Total</span><span id="total" style="color:var(--primary);">0 MMK</span>
+          </div>
+          <div class="pay-methods">
+            <button class="pay-btn active" onclick="selectPay('Cash', this)">Cash</button>
+            <button class="pay-btn" onclick="selectPay('KBZPay', this)">KBZPay</button>
+            <button class="pay-btn" onclick="selectPay('WavePay', this)">WavePay</button>
+          </div>
+          <button class="btn" style="width:100%; padding:13px; font-size:15px;" onclick="completeSale()">Complete Sale</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INVENTORY -->
+    <section id="view-inventory" class="view">
+      <div class="page">
+        <div class="page-header"><h2>Inventory &amp; Stock</h2></div>
+        <div class="kpi-grid">
+          <div class="kpi"><span>Total Products</span><strong id="kpiTotalProducts">0</strong></div>
+          <div class="kpi"><span>Inventory Value</span><strong id="kpiInvValue">0 MMK</strong></div>
+          <div class="kpi" style="background:var(--red-soft);"><span>Low Stock Alerts</span><strong id="kpiLowStock" style="color:var(--red);">0</strong></div>
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:12px; font-size:15px;">Add New Product</h3>
+          <form onsubmit="addProductForm(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; align-items:end;">
+            <div><label style="font-size:11px;">Name</label><input class="input" name="name" required style="margin:4px 0 0;" /></div>
+            <div><label style="font-size:11px;">SKU</label><input class="input" name="sku" required style="margin:4px 0 0;" /></div>
+            <div><label style="font-size:11px;">Category</label><input class="input" name="category" placeholder="Skincare" style="margin:4px 0 0;" /></div>
+            <div><label style="font-size:11px;">Cost (MMK)</label><input class="input" name="cost" type="number" required style="margin:4px 0 0;" /></div>
+            <div><label style="font-size:11px;">Price (MMK)</label><input class="input" name="price" type="number" required style="margin:4px 0 0;" /></div>
+            <div><label style="font-size:11px;">Stock</label><input class="input" name="stock" type="number" required style="margin:4px 0 0;" /></div>
+            <button class="btn" type="submit">+ Add</button>
+          </form>
+        </div>
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>SKU</th><th>Cost</th><th>Sell Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="invTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. AI MARKETING STUDIO -->
+    <section id="view-ai" class="view">
+      <div class="page">
+        <div class="page-header">
+          <h2>AI Marketing Studio &amp; Sales Analysis</h2>
+          <span class="pill info">BYOK · Online Only</span>
+        </div>
+        <div id="aiOfflineWarn" class="offline-lock" style="display:none;">
+          <strong>Offline Mode:</strong> Generating new AI plans requires internet. Saved plans below remain readable offline.
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 style="margin-bottom:10px;">Local Sales Snapshot</h3>
+            <div id="aiStats"></div>
+            <label style="font-size:12px; font-weight:600;">Target Platform</label>
+            <select id="aiPlatform" class="input">
+              <option value="Facebook">Facebook Page &amp; Reels</option>
+              <option value="TikTok">TikTok</option>
+              <option value="Telegram">Telegram Channel</option>
+            </select>
+            <label style="font-size:12px; font-weight:600;">Output Language</label>
+            <select id="aiLang" class="input">
+              <option value="Burmese + English">Burmese + English</option>
+              <option value="Burmese">Burmese Only</option>
+              <option value="English">English Only</option>
+            </select>
+            <button id="genAiBtn" class="btn" style="width:100%;" onclick="onGeneratePlan()">Generate 7-Day Content Plan</button>
+          </div>
+          <div class="panel">
+            <h3 style="margin-bottom:12px;">Saved AI Marketing Plans</h3>
+            <div id="aiPlansList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MARKETING TIPS -->
+    <section id="view-news" class="view">
+      <div class="page">
+        <div class="page-header">
+          <h2>Digital Marketing News, Tips &amp; Tricks</h2>
+          <div style="display:flex; gap:8px;">
+            <button class="cat active" onclick="setTipFilter('all')">All</button>
+            <button class="cat" onclick="setTipFilter('daily')">Daily</button>
+            <button class="cat" onclick="setTipFilter('weekly')">Weekly</button>
+          </div>
+        </div>
+        <div id="tipsList" class="two-col" style="grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));"></div>
+      </div>
+    </section>
+
+    <!-- 5. SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="page">
+        <div class="page-header"><h2>Google Drive Backup &amp; AI API Keys</h2></div>
+        <div class="two-col" style="grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));">
+          <div class="panel">
+            <h3 style="margin-bottom:8px;">Google Account Auto-Backup</h3>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Connect your Google OAuth Client ID to auto-upload IndexedDB backups to Google Drive when online.</p>
+            <label style="font-size:12px; font-weight:600;">Google OAuth Client ID</label>
+            <input id="setGoogleClientId" class="input" placeholder="xxxx.apps.googleusercontent.com" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+              <button class="btn" onclick="onConnectGoogle()">Connect Google Drive</button>
+              <button class="btn secondary" onclick="onDriveBackupNow()">Backup Now</button>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+            <p style="font-size:12px; font-weight:600; margin-bottom:8px;">Offline JSON Backup / Restore</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn secondary" onclick="onDownloadBackup()">Download JSON</button>
+              <label class="btn secondary" style="display:inline-block;">
+                Restore JSON <input type="file" accept=".json" onchange="onRestoreFile(event)" style="display:none;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-bottom:8px;">Shop &amp; BYOK AI API Key</h3>
+            <form onsubmit="saveAISettings(event)">
+              <label style="font-size:12px; font-weight:600;">Shop Name</label>
+              <input id="setShopName" class="input" required />
+              <label style="font-size:12px; font-weight:600;">AI Provider</label>
+              <select id="setAiProvider" class="input">
+                <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+                <option value="openai">OpenAI (gpt-4o-mini)</option>
+                <option value="claude">Anthropic Claude</option>
+              </select>
+              <label style="font-size:12px; font-weight:600;">Your AI API Key (Stored Locally)</label>
+              <input id="setAiKey" class="input" type="password" placeholder="Paste API key..." />
+              <button class="btn" type="submit">Save Settings</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-nav">
+    <button class="active" data-nav="pos" onclick="switchView('pos')">POS</button>
+    <button data-nav="inventory" onclick="switchView('inventory')">Stock</button>
+    <button data-nav="ai" onclick="switchView('ai')">AI</button>
+    <button data-nav="news" onclick="switchView('news')">Tips</button>
+    <button data-nav="settings" onclick="switchView('settings')">Backup</button>
+  </nav>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
